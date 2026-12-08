@@ -254,6 +254,20 @@ describe("edit tool card", () => {
 		expect(rendered).not.toContain("more hunks");
 	});
 
+	it("shows a pending edit's whole preview when tool output is expanded (#11638)", () => {
+		const diff = Array.from(
+			{ length: 80 },
+			(_, index) => `+${index + 1}|value_${index + 1} = ${index + 1} * 10`,
+		).join("\n");
+		const args = { file_path: "/tmp/big.txt", previewDiff: diff };
+		const collapsed = callText(args, { editMode: "replace", width: 200 });
+		expect(collapsed).toContain("content above");
+		expect(collapsed).not.toContain("value_1 = 1 * 10");
+		const expanded = callText(args, { editMode: "replace", width: 200, expanded: true });
+		expect(expanded).not.toContain("content above");
+		for (const n of [1, 40, 80]) expect(expanded).toContain(`value_${n} = ${n} * 10`);
+	});
+
 	it("counts extra sloppy sections in the streaming call header", () => {
 		const input = "*** Edit File: a.ts\n*** Find\nfoo\n*** Edit File: b.ts\n*** Find\nbar";
 		const rendered = callText({ input }, { editMode: "sloppy" });

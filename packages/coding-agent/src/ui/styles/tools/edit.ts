@@ -233,10 +233,12 @@ function streamTail(diff: string, inner: number, budget: number): { text: string
 	return { text: lines.slice(start).join("\n"), hidden: start > 0 };
 }
 
+/** A streamed or pending preview: whole when expanded (as a result's diff is), else its newest {@link STREAM_ROWS} rows. */
 function streamRows(theme: Theme, diff: string, path: string, expanded: boolean, inner: number): string[] {
 	if (!diff) return [];
-	const budget = expanded ? PREVIEW_WINDOW_ROWS : Math.min(STREAM_ROWS, PREVIEW_WINDOW_ROWS);
-	const tail = streamTail(diff, inner, budget);
+	const tail = expanded
+		? { text: diff.replace(/\n+$/, ""), hidden: false }
+		: streamTail(diff, inner, Math.min(STREAM_ROWS, PREVIEW_WINDOW_ROWS));
 	const rows = ["", ""];
 	if (tail.hidden) rows.push(theme.fg("dim", "… (content above)"));
 	rows.push(...renderDiff(tail.text, { theme, path }));
