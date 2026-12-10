@@ -58,6 +58,10 @@ export interface StatusUsage {
 	readonly cost: number;
 	/** Part of `cost` carried by completed subagent task results. */
 	readonly subagentCost?: number;
+	/** Prompt tokens of the session's own assistant turns, without side calls or subagent results: the cache hit rate's inputs. */
+	readonly assistantInput?: number;
+	readonly assistantCacheRead?: number;
+	readonly assistantCacheWrite?: number;
 	/** Server-reported AI credits of the session and its subagent tree; undefined while no call reported or missed one. */
 	readonly aiu?: AiuTotals;
 }

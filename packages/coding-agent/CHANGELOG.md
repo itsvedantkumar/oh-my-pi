@@ -6,6 +6,10 @@
 
 - The install scripts and the automatic WebKit install accept a release only when its signed build manifest verifies against Stencil's release key, taking the download's checksum from it; the install scripts now need `openssl` on macOS and Linux ([#22419](https://github.com/can1357/oh-my-pi/pull/22419) by [@H4vC](https://github.com/H4vC))
 
+### Fixed
+
+- The `cache_hit` status-line segment now rates the session's own turns only, so side calls (titles, auto-thinking, compaction, memory) and completed subagent tasks no longer pull it off the agent's real prompt-cache hit rate ([#22366](https://github.com/can1357/oh-my-pi/issues/22366))
+
 ## [19.4.11] - 2026-12-10
 
 ### Breaking Changes

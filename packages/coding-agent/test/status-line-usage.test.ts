@@ -3,6 +3,7 @@ import { resetSettingsForTest, Settings } from "@oh-my-pi/pi-coding-agent/config
 import type { SessionStatusLine } from "@oh-my-pi/pi-coding-agent/modes/interactive/status-line";
 import { quotaFromReports } from "@oh-my-pi/pi-coding-agent/modes/interactive/status-quota";
 import { statusLineHost } from "@oh-my-pi/pi-coding-agent/modes/status-line-host";
+import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
 import type { StatusQuota } from "@oh-my-pi/pi-coding-agent/ui/status/facts";
 import { effectiveStatusSettings, segmentView } from "@oh-my-pi/pi-coding-agent/ui/status/segments";
 import {
@@ -14,6 +15,7 @@ import {
 	statusLine,
 	statusSession,
 } from "./helpers/session-status-line";
+import { assistantMsg, userMsg } from "./utilities";
 
 const HOUR = 3_600_000;
 
@@ -463,5 +465,48 @@ describe("cost segment after a fork", () => {
 		["after more spend", 4.5, 1.5, "$0.50 (+0.50) [$5.00]"],
 	])("counts from zero above what it held %s", (_, cost, subagentTreeCost, text) => {
 		expect(segmentText("cost", statusFacts({ usage: usage(cost), subagentTreeCost, forkBaseline }))).toBe(text);
+	});
+});
+
+describe("cache_hit segment", () => {
+	const tokens = (input: number, cacheRead: number) => ({
+		input,
+		output: 1,
+		cacheRead,
+		cacheWrite: 0,
+		totalTokens: input + cacheRead + 1,
+		cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
+	});
+
+	it("rates the session's own turns, not side calls or subagent rollups", () => {
+		const sessionManager = SessionManager.inMemory();
+		const turn = sessionManager.appendMessage(userMsg("go"));
+		sessionManager.appendMessage({ ...assistantMsg("done"), usage: tokens(10, 90) });
+		// A side call on another model with a cold cache, and a subagent run's rollup.
+		sessionManager.appendModelUsage(
+			{
+				purpose: "title",
+				api: "openai-completions",
+				provider: "openai",
+				model: "gpt-5-mini",
+				stopReason: "stop",
+				usage: tokens(100, 0),
+			},
+			{ sessionId: sessionManager.getSessionId(), parentId: turn },
+		);
+		sessionManager.appendMessage({
+			role: "toolResult",
+			toolCallId: "task_1",
+			toolName: "task",
+			content: [{ type: "text", text: "subagent output" }],
+			details: { usage: tokens(50, 50) },
+			isError: false,
+			timestamp: Date.now(),
+		});
+
+		const line = statusLine(
+			statusSession({ sessionManager: { getUsageStatistics: () => sessionManager.getUsageStatistics() } }),
+		);
+		expect(segmentText("cache_hit", line.facts())).toBe("90.00%");
 	});
 });
