@@ -3080,6 +3080,9 @@ export class AcpAgent implements Agent {
 			premiumRequests: usage.premiumRequests,
 			cost: usage.cost,
 			subagentCost: usage.subagentCost,
+			assistantInput: usage.assistantInput,
+			assistantCacheRead: usage.assistantCacheRead,
+			assistantCacheWrite: usage.assistantCacheWrite,
 			aiuNano: usage.aiuNano,
 			aiuUnknownCalls: usage.aiuUnknownCalls,
 		};

@@ -458,6 +458,9 @@ function emptyUsageStatistics(): UsageStatistics {
 		premiumRequests: 0,
 		cost: 0,
 		subagentCost: 0,
+		assistantInput: 0,
+		assistantCacheRead: 0,
+		assistantCacheWrite: 0,
 		aiuNano: 0,
 		aiuUnknownCalls: 0,
 	};
@@ -754,6 +757,16 @@ export class SessionEntryIndex {
 		// status line can split the session's own cost from its subagents'.
 		if (usage && entry.type === "message" && entry.message.role === "toolResult") {
 			this.#usage.subagentCost += usage.cost.total;
+		}
+		// A turn removed by `discardEntryDurably` keeps its usage as `model_usage`; it was still one of the session's own turns.
+		const ownTurn =
+			entry.type === "message"
+				? entry.message.role === "assistant"
+				: entry.type === "model_usage" && entry.purpose === DISCARDED_TURN_USAGE_PURPOSE;
+		if (usage && ownTurn) {
+			this.#usage.assistantInput += usage.input;
+			this.#usage.assistantCacheRead += usage.cacheRead;
+			this.#usage.assistantCacheWrite += usage.cacheWrite;
 		}
 		// Credits count only where calls are recorded; a reset fork's copies had theirs cleared.
 		const call: AiuCall | undefined =
